@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ads_user
+      POSTGRES_PASSWORD: ads_password
+      POSTGRES_DB: ads_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # Добавляем проверку здоровья базы данных
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ads_user -d ads_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_USER=ads_user
+      - DB_PASSWORD=ads_password
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=ads_db
+    depends_on:
+      db:
+        # API запустится ТОЛЬКО когда база будет полностью здорова
+        condition: service_healthy
+
+volumes:
+  postgres_data:
